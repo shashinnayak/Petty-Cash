@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Petty Cash Book</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+/* ══ TOKENS ══════════════════════════════════════════════════════════ */
+:root{
+  --ink:       #0C1A2E;
+  --ink2:      #1A2F4A;
+  --ink3:      #2D4A6B;
+  --blue:      #1A6CF2;
+  --blue-lt:   #EEF4FF;
+  --blue-md:   #BFDBFE;
+  --teal:      #0C9B8A;
+  --teal-lt:   #EDFAF7;
+  --amber:     #D4800A;
+  --amber-lt:  #FFF8ED;
+  --rose:      #D93B5A;
+  --rose-lt:   #FFF0F3;
+  --purple:    #6B3FD4;
+  --purple-lt: #F3EEFF;
+  --green:     #0D8A4E;
+  --green-lt:  #EDFFF5;
+  --bg:        #EEF2F8;
+  --surface:   #FFFFFF;
+  --border:    #E2E8F0;
+  --border2:   #CBD5E1;
+  --text:      #1E2D3E;
+  --muted:     #64748B;
+  --light:     #F7F9FC;
+  --r:         14px;
+  --r2:        8px;
+  --s1: 0 1px 3px rgba(12,26,46,.07),0 1px 2px rgba(12,26,46,.04);
+  --s2: 0 4px 20px rgba(12,26,46,.09);
+  --s3: 0 12px 48px rgba(12,26,46,.14);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:15px}
+
+/* ══ HEADER ══════════════════════════════════════════════════════════ */
+.hdr{
+  background:linear-gradient(130deg, #091524 0%, #0f2644 45%, #0d2d3f 100%);
+  position:sticky;top:0;z-index:300;
+  display:flex;align-items:center;justify-content:space-between;
+  height:70px;padding:0 2.5rem;
+  box-shadow:0 4px 40px rgba(0,0,0,.45);
+  border-bottom:1px solid rgba(255,255,255,.06)
+}
+.hdr::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(26,108,242,.5),rgba(12,155,138,.5),transparent)}
+.brand{display:flex;align-items:center;gap:13px}
+.brand-mark{
+  width:44px;height:44px;border-radius:12px;
+  background:linear-gradient(135deg,#1A6CF2,#0C9B8A);
+  display:flex;align-items:center;justify-content:center;font-size:22px;
+  box-shadow:0 4px 16px rgba(26,108,242,.45),inset 0 1px 0 rgba(255,255,255,.15)
+}
+.brand-text{}
+.brand-name{font-family:'Sora',sans-serif;font-size:1.15rem;font-weight:800;color:#fff;letter-spacing:.2px}
+.brand-tag{font-size:.6rem;color:rgba(255,255,255,.38);letter-spacing:2.5px;text-transform:uppercase;margin-top:1px}
+
+.fy-pill{
+  display:flex;align-items:center;
+  background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.14);
+  border-radius:50px;overflow:hidden
+}
+.fy-arrow{width:36px;height:36px;background:transparent;border:none;color:rgba(255,255,255,.5);font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.fy-arrow:hover{background:rgba(255,255,255,.1);color:#fff}
+.fy-core{padding:0 18px;border-left:1px solid rgba(255,255,255,.1);border-right:1px solid rgba(255,255,255,.1);text-align:center;min-width:155px}
+.fy-val{font-family:'JetBrains Mono',monospace;font-size:.95rem;font-weight:600;color:#fff}
+.fy-range{font-size:.6rem;color:rgba(255,255,255,.38);letter-spacing:.5px;margin-top:2px}
+
+.hdr-right{display:flex;gap:9px;align-items:center}
+
+/* ══ BUTTONS ═════════════════════════════════════════════════════════ */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:0 18px;height:40px;border-radius:9px;font-family:'DM Sans',sans-serif;font-size:.84rem;font-weight:600;cursor:pointer;border:none;transition:all .2s;white-space:nowrap;letter-spacing:.1px}
+.btn-blue{background:linear-gradient(135deg,#1A6CF2,#1558D4);color:#fff;box-shadow:0 2px 10px rgba(26,108,242,.35)}
+.btn-blue:hover{box-shadow:0 4px 18px rgba(26,108,242,.5);transform:translateY(-1px)}
+.btn-teal{background:linear-gradient(135deg,#0C9B8A,#0A8374);color:#fff;box-shadow:0 2px 10px rgba(12,155,138,.3)}
+.btn-teal:hover{box-shadow:0 4px 18px rgba(12,155,138,.45);transform:translateY(-1px)}
+.btn-ghost{background:rgba(255,255,255,.09);color:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.14)}
+.btn-ghost:hover{background:rgba(255,255,255,.15)}
+.btn-outline{background:transparent;color:var(--muted);border:1.5px solid var(--border)}
+.btn-outline:hover{background:var(--light);color:var(--text)}
+.btn-sm{height:33px;padding:0 13px;font-size:.76rem;border-radius:7px}
+.btn-edit{background:var(--blue-lt);color:var(--blue);border:1.5px solid var(--blue-md)}
+.btn-edit:hover{background:#DBEAFE}
+.btn-del{background:var(--rose-lt);color:var(--rose);border:1.5px solid #FECDD3}
+.btn-del:hover{background:#FFE4E6}
+.btn-danger-ghost{background:transparent;color:rgba(255,120,120,.75);border:1px solid rgba(255,100,100,.22)}
+.btn-danger-ghost:hover{background:rgba(217,59,90,.12)}
+.btn-add{height:48px;background:linear-gradient(135deg,#0C9B8A,#0A8374);color:#fff;box-shadow:0 3px 14px rgba(12,155,138,.4);font-size:.9rem}
+.btn-add:hover{box-shadow:0 5px 22px rgba(12,155,138,.55);transform:translateY(-1px)}
+
+/* ══ LAYOUT SHELL ════════════════════════════════════════════════════ */
+.shell{max-width:1480px;margin:0 auto;padding:0 2.5rem 3rem}
+
+/* ══ STAT CARDS ══════════════════════════════════════════════════════ */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;padding:1.5rem 0 0}
+.sc{background:var(--surface);border-radius:var(--r);padding:1.3rem 1.5rem;box-shadow:var(--s1);border:1px solid var(--border);position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.sc:hover{transform:translateY(-2px);box-shadow:var(--s2)}
+.sc::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:var(--r) var(--r) 0 0}
+.sc-b::before{background:linear-gradient(90deg,#1A6CF2,#60A5FA)}
+.sc-t::before{background:linear-gradient(90deg,#0C9B8A,#2DD4BF)}
+.sc-a::before{background:linear-gradient(90deg,#D4800A,#FBBF24)}
+.sc-p::before{background:linear-gradient(90deg,#6B3FD4,#A78BFA)}
+.sc-ico{position:absolute;right:1.3rem;top:1.2rem;font-size:2rem;opacity:.09}
+.sc-lbl{font-size:.66rem;font-weight:600;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin-bottom:8px}
+.sc-val{font-family:'JetBrains Mono',monospace;font-size:1.65rem;font-weight:700;line-height:1;margin-bottom:4px}
+.sc-note{font-size:.72rem;color:var(--muted)}
+
+/* ══ TABS ════════════════════════════════════════════════════════════ */
+.tabs-wrap{margin-top:1.5rem}
+.tab-nav{
+  display:flex;background:var(--surface);
+  border-radius:var(--r) var(--r) 0 0;
+  border:1px solid var(--border);border-bottom:none;
+  overflow:hidden;box-shadow:var(--s1)
+}
+.tb{
+  flex:1;height:55px;background:transparent;border:none;cursor:pointer;
+  font-family:'DM Sans',sans-serif;font-size:.86rem;font-weight:600;color:var(--muted);
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  position:relative;border-right:1px solid var(--border);
+  transition:all .22s
+}
+.tb:last-child{border-right:none}
+.tb:hover{background:var(--light);color:var(--text)}
+.tb.on{color:#fff}
+/* ── per-tab active colours ── */
+.tb[data-c="blue"].on{background:#1A3A6E}
+.tb[data-c="blue"].on::after{content:'';position:absolute;bottom:0;left:8%;right:8%;height:3px;background:linear-gradient(90deg,#3B82F6,#93C5FD);border-radius:2px 2px 0 0}
+.tb[data-c="teal"].on{background:#0C3D38}
+.tb[data-c="teal"].on::after{content:'';position:absolute;bottom:0;left:8%;right:8%;height:3px;background:linear-gradient(90deg,#0C9B8A,#2DD4BF);border-radius:2px 2px 0 0}
+.tb[data-c="amber"].on{background:#6B3311}
+.tb[data-c="amber"].on::after{content:'';position:absolute;bottom:0;left:8%;right:8%;height:3px;background:linear-gradient(90deg,#D4800A,#FBBF24);border-radius:2px 2px 0 0}
+.tb[data-c="purple"].on{background:#2E1065}
+.tb[data-c="purple"].on::after{content:'';position:absolute;bottom:0;left:8%;right:8%;height:3px;background:linear-gradient(90deg,#6B3FD4,#A78BFA);border-radius:2px 2px 0 0}
+/* coloured left border on each pane header */
+#tp-register .ph{border-left:4px solid #3B82F6}
+#tp-detailed .ph{border-left:4px solid #0C9B8A}
+#tp-monthly .ph{border-left:4px solid #D4800A}
+#tp-analysis .ph{border-left:4px solid #6B3FD4}
+#tp-monthly .ob{border-left:4px solid #D4800A}
+.tb-ico{font-size:15px}
+.tb-cnt{background:rgba(255,255,255,.15);padding:2px 9px;border-radius:20px;font-size:.7rem;margin-left:2px;display:none}
+.tb.on .tb-cnt{display:inline}
+
+.tab-body{
+  background:var(--surface);border:1px solid var(--border);border-top:none;
+  border-radius:0 0 var(--r) var(--r);box-shadow:var(--s2);overflow:hidden
+}
+.tp{display:none}
+.tp.on{display:block;animation:appear .25s ease}
+@keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
+/* ══ PANE HEADER ═════════════════════════════════════════════════════ */
+.ph{
+  padding:1.2rem 2rem;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem;
+  background:linear-gradient(to right,var(--light),var(--surface))
+}
+.ph-left{}
+.ph-title{font-family:'Sora',sans-serif;font-size:.9rem;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:8px}
+.ph-sub{font-size:.72rem;color:var(--muted);margin-top:2px}
+.ph-right{display:flex;gap:8px;flex-wrap:wrap}
+.exp-btn{height:31px;padding:0 13px;border-radius:7px;font-size:.73rem;font-weight:600;font-family:'DM Sans',sans-serif;cursor:pointer;background:var(--ink);color:rgba(255,255,255,.85);border:none;transition:all .2s;display:inline-flex;align-items:center;gap:5px}
+.exp-btn:hover{background:var(--ink2);transform:translateY(-1px)}
+.exp-btn.teal-btn{background:var(--teal)}
+.exp-btn.teal-btn:hover{background:#0A8374}
+
+/* ══ OB BANNER ═══════════════════════════════════════════════════════ */
+.ob{
+  background:linear-gradient(130deg,#091524 0%,#0f2644 50%,#0a2438 100%);
+  padding:1.4rem 2rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1.5rem;
+  border-bottom:1px solid rgba(255,255,255,.06)
+}
+.ob-stats{display:flex;align-items:center;gap:2.5rem;flex-wrap:wrap}
+.ob-item-label{font-size:.6rem;font-weight:600;text-transform:uppercase;letter-spacing:1.8px;color:rgba(255,255,255,.35);margin-bottom:5px}
+.ob-item-val{font-family:'JetBrains Mono',monospace;font-size:1.3rem;font-weight:700;color:#fff}
+.ob-item-val.g{color:#34D399}.ob-item-val.r{color:#F87171}
+.ob-sep{width:1px;height:38px;background:rgba(255,255,255,.1)}
+.ob-right{display:flex;align-items:center;gap:10px}
+.ob-input-label{font-size:.75rem;color:rgba(255,255,255,.45);font-weight:500;white-space:nowrap}
+.ob-input{
+  height:42px;width:175px;border:1.5px solid rgba(255,255,255,.15);border-radius:9px;
+  background:rgba(255,255,255,.08);color:#fff;font-family:'JetBrains Mono',monospace;
+  font-size:.95rem;font-weight:600;padding:0 14px;text-align:right;outline:none;transition:all .2s
+}
+.ob-input:focus{border-color:rgba(26,108,242,.7);background:rgba(255,255,255,.12);box-shadow:0 0 0 3px rgba(26,108,242,.15)}
+.ob-input::placeholder{color:rgba(255,255,255,.2)}
+
+/* ══ FORM ════════════════════════════════════════════════════════════ */
+.form-area{padding:1.75rem 2rem}
+.form-grid{display:grid;grid-template-columns:195px 1fr 1fr 155px 168px 1fr 125px;gap:14px;align-items:end}
+.fg{display:flex;flex-direction:column;gap:7px}
+.fl{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:1.1px;color:var(--ink2)}
+.fi{
+  height:48px;border:2px solid var(--border);border-radius:9px;
+  padding:0 14px;font-family:'DM Sans',sans-serif;font-size:.9rem;
+  color:var(--text);background:var(--light);outline:none;width:100%;
+  transition:border-color .18s,box-shadow .18s,background .18s
+}
+.fi:focus{border-color:#93C5FD;background:#fff;box-shadow:0 0 0 4px rgba(26,108,242,.08)}
+.fi::placeholder{color:#C0CDD8}
+input[type=date].fi{cursor:pointer;font-family:'DM Sans',sans-serif}
+input[type=number].fi{text-align:right;font-family:'JetBrains Mono',monospace;font-weight:600;color:#1558D4}
+select.fi{cursor:pointer}
+.fy-warn{
+  display:none;background:#FFFBEB;border:1.5px solid #FCD34D;border-radius:8px;
+  padding:9px 16px;font-size:.78rem;color:#92400E;margin-top:10px;
+  align-items:center;gap:7px
+}
+.fy-warn.on{display:flex}
+.form-foot{
+  padding:1.2rem 2rem;border-top:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--light)
+}
+.edit-chip{background:linear-gradient(135deg,#F59E0B,#D97706);color:#fff;padding:4px 14px;border-radius:20px;font-size:.7rem;font-weight:700;letter-spacing:.5px;display:none}
+
+/* ══ TABLE BASE ══════════════════════════════════════════════════════ */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead th{
+  background:var(--ink);color:rgba(255,255,255,.72);
+  padding:12px 16px;font-size:.65rem;font-weight:700;
+  text-transform:uppercase;letter-spacing:1.3px;white-space:nowrap;text-align:left
+}
+th.r{text-align:right}
+tbody tr{border-bottom:1px solid #F1F5F9;transition:background .12s}
+tbody tr:hover{background:#F5F8FF}
+tbody tr:last-child{border-bottom:none}
+td{padding:13px 16px;font-size:.875rem;vertical-align:middle}
+.td-sr{color:var(--muted);font-size:.76rem;width:46px;font-family:'JetBrains Mono',monospace}
+.td-date{font-family:'JetBrains Mono',monospace;font-size:.82rem;color:#1A6CF2;font-weight:500}
+.td-vendor{font-weight:600;color:var(--ink)}
+.td-part{color:var(--muted);font-size:.84rem}
+.td-inv{font-family:'JetBrains Mono',monospace;font-size:.74rem;color:var(--muted)}
+.td-amt{text-align:right;font-family:'JetBrains Mono',monospace;font-weight:600;color:#1558D4;font-size:.9rem}
+.tf-row td{background:var(--ink);color:#fff;padding:13px 16px;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:.88rem}
+.tf-lbl{font-family:'DM Sans',sans-serif;font-size:.73rem;letter-spacing:.8px;opacity:.65}
+
+/* ══ BADGES ══════════════════════════════════════════════════════════ */
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:.69rem;font-weight:700;letter-spacing:.2px;white-space:nowrap}
+.b-tv{background:#DBEAFE;color:#1E40AF}.b-os{background:#DCFCE7;color:#14532D}
+.b-pc{background:#FEF3C7;color:#78350F}.b-pr{background:#EDE9FE;color:#4C1D95}
+.b-sw{background:#FEF9C3;color:#713F12}.b-rm{background:#FFE4E6;color:#881337}
+.b-ut{background:#CCFBF1;color:#134E4A}.b-ti{background:#E0F2FE;color:#0C4A6E}
+.b-cl{background:#FCE7F3;color:#701A75}.b-ms{background:#F1F5F9;color:#334155}
+
+/* ══ MONTHLY SHEET ═══════════════════════════════════════════════════ */
+.month-wrap{padding:1.5rem 2rem 2rem}
+.month-grid{display:flex;flex-direction:column;gap:8px}
+.month-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:11px;
+  display:grid;grid-template-columns:130px 1fr 1fr 1fr 1fr 180px;
+  align-items:center;gap:1rem;padding:14px 18px;
+  transition:all .18s;cursor:default
+}
+.month-card:hover{border-color:#BFDBFE;box-shadow:var(--s1);transform:translateX(3px)}
+.month-card.is-total{background:var(--ink);border-color:var(--ink)}
+.mc-name{font-family:'Sora',sans-serif;font-weight:700;font-size:.9rem;color:var(--ink)}
+.mc-sub{font-size:.68rem;color:var(--muted);margin-top:2px}
+.mc-val{font-family:'JetBrains Mono',monospace;font-weight:600;font-size:.88rem;text-align:right}
+.mc-lbl{font-size:.62rem;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:4px}
+.mc-open{color:#1558D4}.mc-wdraw{color:var(--teal)}.mc-exp{color:#DC2626}.mc-close{color:#059669}
+.mc-bar-wrap{}
+.mc-bar-label{font-size:.62rem;color:var(--muted);font-weight:600;margin-bottom:5px;display:flex;justify-content:space-between}
+.mc-bar-bg{height:7px;background:#F1F5F9;border-radius:4px;overflow:hidden}
+.mc-bar{height:100%;border-radius:4px;background:linear-gradient(90deg,#1A6CF2,#0C9B8A);transition:width .6s cubic-bezier(.25,.8,.25,1);min-width:2px}
+.mc-bar.over{background:linear-gradient(90deg,#DC2626,#F87171)}
+.is-total .mc-name{color:#fff;font-size:.8rem;letter-spacing:.5px}
+.is-total .mc-val{color:rgba(255,255,255,.9)}
+.is-total .mc-lbl{color:rgba(255,255,255,.4)}
+.is-total .mc-bar-bg{background:rgba(255,255,255,.1)}
+.month-head-row{
+  display:grid;grid-template-columns:130px 1fr 1fr 1fr 1fr 180px;
+  gap:1rem;padding:8px 18px 0;
+  font-size:.63rem;font-weight:700;text-transform:uppercase;letter-spacing:1.1px;color:var(--muted)
+}
+.month-head-row > div:not(:first-child){text-align:right}
+
+/* ══ EXPENSES ANALYSIS ═══════════════════════════════════════════════ */
+.analysis-wrap{padding:1.5rem 2rem 2rem}
+.kpi-row{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.75rem}
+.kpi{background:var(--light);border:1px solid var(--border);border-radius:11px;padding:1.1rem 1.3rem;display:flex;align-items:center;gap:14px;transition:all .18s}
+.kpi:hover{border-color:var(--blue-md);box-shadow:var(--s1)}
+.kpi-rank{font-family:'JetBrains Mono',monospace;font-size:1.6rem;font-weight:800;color:var(--border)}
+.kpi-rank.r1{color:#F59E0B}.kpi-rank.r2{color:#94A3B8}.kpi-rank.r3{color:#B45309}
+.kpi-body{}
+.kpi-name{font-weight:700;font-size:.87rem;color:var(--text)}
+.kpi-amt{font-family:'JetBrains Mono',monospace;font-size:.88rem;color:var(--blue);font-weight:600;margin-top:3px}
+.kpi-share{font-size:.7rem;color:var(--muted);margin-top:2px}
+/* Heat map */
+.heat-wrap{overflow-x:auto}
+.heat-table{width:100%;border-collapse:collapse}
+.heat-table thead th{
+  background:var(--ink);color:rgba(255,255,255,.68);
+  padding:10px 11px;font-size:.63rem;font-weight:700;
+  text-transform:uppercase;letter-spacing:.9px;text-align:right;white-space:nowrap
+}
+.heat-table thead th:first-child{text-align:left;min-width:175px}
+.heat-table tbody td{
+  padding:10px 11px;font-family:'JetBrains Mono',monospace;font-size:.79rem;font-weight:500;
+  text-align:right;border-bottom:1px solid #F1F5F9;transition:filter .15s
+}
+.heat-table tbody td:first-child{font-family:'DM Sans',sans-serif;font-weight:600;font-size:.84rem;color:var(--text);text-align:left}
+.heat-table tfoot td{background:var(--ink);color:#fff;padding:11px 11px;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:.8rem;text-align:right}
+.heat-table tfoot td:first-child{font-family:'DM Sans',sans-serif;font-size:.75rem;letter-spacing:.5px;text-align:left}
+.heat-table tbody tr:hover td{filter:brightness(.94)}
+
+/* ══ EMPTY ═══════════════════════════════════════════════════════════ */
+.empty{text-align:center;padding:4.5rem 2rem;color:var(--muted)}
+.empty-ico{font-size:3rem;opacity:.35;margin-bottom:1rem}
+.empty strong{display:block;font-size:.95rem;font-family:'Sora',sans-serif;color:var(--text);margin-bottom:5px}
+.empty p{font-size:.84rem}
+
+/* ══ TOAST ═══════════════════════════════════════════════════════════ */
+.toast{
+  position:fixed;bottom:26px;right:26px;z-index:9999;
+  background:var(--ink);color:#fff;
+  padding:13px 20px;border-radius:12px;font-size:.86rem;font-weight:600;
+  box-shadow:0 12px 48px rgba(0,0,0,.32);
+  display:flex;align-items:center;gap:9px;max-width:360px;
+  border-left:4px solid var(--teal);
+  transform:translateY(80px) scale(.9);opacity:0;
+  transition:all .38s cubic-bezier(.34,1.56,.64,1)
+}
+.toast.on{transform:translateY(0) scale(1);opacity:1}
+
+/* ══ RESPONSIVE ══════════════════════════════════════════════════════ */
+@media(max-width:1280px){
+  .form-grid{grid-template-columns:1fr 1fr 1fr;row-gap:14px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .month-card,.month-head-row{grid-template-columns:120px 1fr 1fr 1fr 1fr 140px}
+  .kpi-row{grid-template-columns:1fr 1fr}
+}
+@media(max-width:800px){
+  .shell{padding:0 1rem 2rem}
+  .hdr{padding:0 1.25rem}
+  .form-grid{grid-template-columns:1fr 1fr}
+  .stats{grid-template-columns:1fr 1fr}
+  .tab-nav{overflow-x:auto}
+  .month-card,.month-head-row{grid-template-columns:100px 1fr 1fr 1fr}
+}
+
+/* ══ MANAGE HEADS MODAL ═══════════════════════════════════════ */
+.mo-overlay{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);
+  z-index:1000;align-items:center;justify-content:center;
+  backdrop-filter:blur(4px)
+}
+.mo-overlay.on{display:flex}
+.mo-box{
+  background:var(--surface);border-radius:16px;width:520px;max-width:92vw;
+  box-shadow:0 24px 80px rgba(0,0,0,.32);overflow:hidden;
+  animation:moIn .28s cubic-bezier(.34,1.56,.64,1)
+}
+@keyframes moIn{from{opacity:0;transform:scale(.88) translateY(20px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.mo-head{
+  background:linear-gradient(130deg,#091524,#0f2644);
+  padding:1.25rem 1.5rem;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid rgba(255,255,255,.06)
+}
+.mo-title{font-family:'Sora',sans-serif;font-weight:700;font-size:.95rem;color:#fff;display:flex;align-items:center;gap:9px}
+.mo-close{background:rgba(255,255,255,.1);border:none;color:rgba(255,255,255,.7);width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:15px;transition:all .2s}
+.mo-close:hover{background:rgba(255,255,255,.2);color:#fff}
+.mo-body{padding:1.5rem}
+.mo-note{font-size:.78rem;color:var(--muted);margin-bottom:1.25rem;padding:10px 14px;background:var(--light);border-radius:8px;border-left:3px solid var(--blue-md)}
+.heads-list{display:flex;flex-direction:column;gap:6px;margin-bottom:1.25rem;max-height:340px;overflow-y:auto;padding-right:4px}
+.hr{
+  display:flex;align-items:center;gap:10px;
+  background:var(--light);border:1.5px solid var(--border);border-radius:9px;
+  padding:10px 14px;transition:all .18s
+}
+.hr:hover{border-color:var(--blue-md);background:var(--blue-lt)}
+.hr-idx{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--muted);min-width:22px}
+.hr-name{flex:1;font-size:.875rem;font-weight:600;color:var(--text)}
+.hr-name input{width:100%;height:36px;border:2px solid #93C5FD;border-radius:7px;padding:0 12px;font-family:'DM Sans',sans-serif;font-size:.87rem;color:var(--text);background:#fff;outline:none}
+.hr-actions{display:flex;gap:6px;flex-shrink:0}
+.add-head-row{display:flex;gap:9px;border-top:1px solid var(--border);padding-top:1.25rem}
+.add-head-row input{flex:1}
+.mo-footer{display:flex;justify-content:flex-end;gap:9px;padding:1rem 1.5rem;border-top:1px solid var(--border);background:var(--light)}
+/* manage btn next to label */
+.mgr-btn{
+  background:var(--blue-lt);border:1.5px solid var(--blue-md);color:var(--blue);
+  border-radius:6px;padding:2px 9px;font-size:.67rem;font-weight:700;
+  cursor:pointer;margin-left:8px;transition:all .18s;font-family:'DM Sans',sans-serif
+}
+.mgr-btn:hover{background:var(--blue-md);color:#fff}
+
+
+/* ── TYPE TOGGLE ─────────────────────────────── */
+.type-wrap{margin-bottom:1.25rem}
+.type-toggle{display:inline-flex;background:var(--light);border:2px solid var(--border);border-radius:11px;overflow:hidden}
+.tt-btn{min-width:158px;height:42px;border:none;background:transparent;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:.88rem;font-weight:600;color:var(--muted);transition:all .22s;display:flex;align-items:center;justify-content:center;gap:7px;padding:0 22px}
+.tt-btn.on{color:#fff}
+#tt-exp.on{background:linear-gradient(135deg,#1A3A6E,#1A6CF2);box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
+#tt-wd.on{background:linear-gradient(135deg,#065F46,#0C9B8A);box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
+/* withdrawal rows */
+tr.row-wd{background:linear-gradient(90deg,#ECFDF5 0%,#fff 70%) !important}
+tr.row-wd:hover{background:linear-gradient(90deg,#D1FAE5 0%,#F0FDF4 80%) !important}
+.wd-chip{background:#D1FAE5;color:#065F46;padding:3px 10px;border-radius:20px;font-size:.7rem;font-weight:700;display:inline-flex;align-items:center;gap:4px;border:1px solid #A7F3D0}
+.amt-wd{color:#059669 !important;font-weight:700 !important}
+
+
+/* ── DATA & SYNC MODAL ───────────────────────── */
+.ds-section{border:1px solid var(--border);border-radius:11px;padding:1.1rem 1.25rem;margin-bottom:1rem;background:var(--light)}
+.ds-title{font-family:'Sora',sans-serif;font-weight:700;font-size:.84rem;color:var(--ink);margin-bottom:4px;display:flex;align-items:center;gap:7px}
+.ds-sub{font-size:.74rem;color:var(--muted);margin-bottom:12px;line-height:1.5}
+.ds-btns{display:flex;gap:8px;flex-wrap:wrap}
+.ds-status{margin-top:10px;font-size:.74rem;font-weight:600;padding:7px 12px;border-radius:7px;display:none}
+.ds-status.ok{display:block;background:#EDFFF5;color:#0D8A4E;border:1px solid #A7F3D0}
+.ds-status.err{display:block;background:#FFF0F3;color:#D93B5A;border:1px solid #FECDD3}
+.ds-status.info{display:block;background:#EEF4FF;color:#1A6CF2;border:1px solid #BFDBFE}
+.ds-cid{margin-top:10px}
+.ds-cid input{height:40px;font-size:.78rem;font-family:'JetBrains Mono',monospace}
+.ds-help{font-size:.7rem;color:var(--muted);margin-top:8px;line-height:1.6;background:#FFF8ED;border:1px solid #FDE68A;border-radius:7px;padding:9px 12px}
+.ds-help a{color:var(--blue)}
+
+</style>
+</head>
+<body>
+
+<!-- ══ HEADER ══ -->
+<header class="hdr">
+  <div class="brand">
+    <div class="brand-mark">💰</div>
+    <div class="brand-text">
+      <div class="brand-name">PETTY CASH BOOK</div>
+      <div class="brand-tag">Financial Transaction Register</div>
+    </div>
+  </div>
+
+  <div class="fy-pill">
+    <button class="fy-arrow" onclick="shiftFY(-1)">‹</button>
+    <div class="fy-core">
+      <div class="fy-val" id="fy-val">FY 2026–27</div>
+      <div class="fy-range" id="fy-range">01 Apr 2026 – 31 Mar 2027</div>
+    </div>
+    <button class="fy-arrow" onclick="shiftFY(+1)">›</button>
+  </div>
+
+  <div class="hdr-right">
+    <button class="btn btn-ghost btn-sm" onclick="dsOpen()">💾 Data &amp; Sync</button>
+    <button class="btn btn-teal" onclick="exportAll()">⬇ Download All (Excel)</button>
+    <button class="btn btn-danger-ghost btn-sm" onclick="clearAll()">🗑 Clear FY</button>
+  </div>
+</header>
+
+<div class="shell">
+
+  <!-- ══ STATS ══ -->
+  <div class="stats">
+    <div class="sc sc-b"><span class="sc-ico">📋</span>
+      <div class="sc-lbl">FY Entries</div>
+      <div class="sc-val" id="s-count" style="color:var(--blue)">0</div>
+      <div class="sc-note" id="s-fy">FY 2026-27</div>
+    </div>
+    <div class="sc sc-t"><span class="sc-ico">💸</span>
+      <div class="sc-lbl">FY Expenditure</div>
+      <div class="sc-val" id="s-exp" style="color:var(--teal)">₹0.00</div>
+      <div class="sc-note">total spent this FY</div>
+    </div>
+    <div class="sc sc-a"><span class="sc-ico">📅</span>
+      <div class="sc-lbl">Current Quarter</div>
+      <div class="sc-val" id="s-qtr" style="color:var(--amber)">₹0.00</div>
+      <div class="sc-note" id="s-qtr-note">Q1 (Apr–Jun)</div>
+    </div>
+    <div class="sc sc-p"><span class="sc-ico">🏆</span>
+      <div class="sc-lbl">Top Expense Head</div>
+      <div class="sc-val" id="s-top" style="font-size:.92rem;color:var(--purple)">—</div>
+      <div class="sc-note" id="s-top-note">—</div>
+    </div>
+  </div>
+
+  <!-- ══ TABS ══ -->
+  <div class="tabs-wrap">
+    <div class="tab-nav">
+      <button class="tb on" data-c="blue"   onclick="goTab('register',this)"><span class="tb-ico">✏️</span> Transaction Register <span class="tb-cnt" id="tc-reg">0</span></button>
+      <button class="tb"     data-c="teal"   onclick="goTab('detailed',this)"><span class="tb-ico">📋</span> Detailed Sheet <span class="tb-cnt" id="tc-det">0</span></button>
+      <button class="tb"     data-c="amber"  onclick="goTab('monthly',this)"><span class="tb-ico">📅</span> Monthly Summary</button>
+      <button class="tb"     data-c="purple" onclick="goTab('analysis',this)"><span class="tb-ico">📊</span> Expenses Analysis</button>
+    </div>
+
+    <div class="tab-body">
+
+      <!-- ══════════════════════════════════════
+           TAB 1 — TRANSACTION REGISTER
+      ══════════════════════════════════════ -->
+      <div class="tp on" id="tp-register">
+
+        <!-- Form -->
+        <div class="ph">
+          <div>
+            <div class="ph-title">✏️ Add New Transaction
+              <span class="edit-chip" id="edit-chip">✎ EDITING</span>
+            </div>
+            <div class="ph-sub">All fields required except Invoice Number</div>
+          </div>
+          <div class="ph-right">
+            <button class="btn btn-outline btn-sm" id="cancel-btn" style="display:none" onclick="cancelEdit()">✕ Cancel Edit</button>
+          </div>
+        </div>
+
+        <div class="form-area">
+          <div class="type-wrap">
+            <div class="type-toggle">
+              <button class="tt-btn on" id="tt-exp" type="button" onclick="setType('expense')">💸 Expense</button>
+              <button class="tt-btn"    id="tt-wd"  type="button" onclick="setType('withdrawal')">💰 Withdrawal</button>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="fg">
+              <label class="fl">📅 Date</label>
+              <input type="date" id="i-date" class="fi" onchange="checkFYWarn()">
+            </div>
+            <div class="fg">
+              <label class="fl" id="lbl-paid">Paid To (Vendor / Supplier)</label>
+              <input type="text" id="i-paid" class="fi" placeholder="e.g. Ravi Stationery Mart">
+            </div>
+            <div class="fg">
+              <label class="fl" id="lbl-spend">Spend Towards (Particulars)</label>
+              <input type="text" id="i-spend" class="fi" placeholder="e.g. A4 Paper, Pens">
+            </div>
+            <div class="fg">
+              <label class="fl">Invoice Number</label>
+              <input type="text" id="i-inv" class="fi" placeholder="INV-001">
+            </div>
+            <div class="fg">
+              <label class="fl">Amount (₹)</label>
+              <input type="number" id="i-amt" class="fi" placeholder="0.00" min="0" step="0.01">
+            </div>
+            <div class="fg" id="fg-head">
+              <label class="fl">Expenses Head <button type="button" class="mgr-btn" onclick="moOpen()" title="Add / Edit Expense Heads">⚙ Manage</button></label>
+              <select id="i-head" class="fi"><option value="">— Select Head —</option></select>
+            </div>
+            <div class="fg">
+              <label class="fl">&nbsp;</label>
+              <button class="btn btn-add" id="add-btn" onclick="addEntry()">✚ Add</button>
+            </div>
+          </div>
+          <div class="fy-warn" id="fy-warn">⚠ Date is outside the selected Financial Year. Entry will be saved but not shown here.</div>
+        </div>
+
+        <div class="form-foot">
+          <div style="font-size:.78rem;color:var(--muted)">💡 Date picker opens a calendar. Expense Head uses a dropdown.</div>
+          <div id="form-foot-count" style="font-size:.8rem;color:var(--muted)"></div>
+        </div>
+
+        <!-- Register Table -->
+        <div class="ph" style="border-top:1px solid var(--border)">
+          <div>
+            <div class="ph-title">📋 Transactions — <span id="reg-fy-pill" style="background:var(--blue-lt);color:var(--blue);padding:2px 10px;border-radius:20px;font-size:.75rem">FY 2026-27</span></div>
+            <div class="ph-sub">Sorted by date · Showing current FY only</div>
+          </div>
+          <div class="ph-right">
+            <button class="exp-btn" onclick="exportDetailed()">⬇ Export Excel</button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr>
+              <th>SR.</th><th>DATE</th><th>PAID TO</th><th>SPEND TOWARDS</th>
+              <th>INVOICE</th><th class="r">AMOUNT (₹)</th><th>EXPENSES HEAD</th><th>ACTION</th>
+            </tr></thead>
+            <tbody id="tb-reg"></tbody>
+            <tfoot id="tf-reg"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════
+           TAB 2 — DETAILED SHEET
+      ══════════════════════════════════════ -->
+      <div class="tp" id="tp-detailed">
+        <div class="ph">
+          <div>
+            <div class="ph-title">📋 Detailed Transaction Sheet</div>
+            <div class="ph-sub" id="det-sub">All transactions · FY 2026-27 · Sorted by Date</div>
+          </div>
+          <div class="ph-right">
+            <button class="exp-btn" onclick="exportDetailed()">⬇ Excel</button>
+            <button class="exp-btn teal-btn" onclick="window.print()">🖨 Print</button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr>
+              <th>SR.</th><th>DATE</th><th>PAID TO</th><th>SPEND TOWARDS</th>
+              <th>INVOICE NO</th><th class="r">AMOUNT (₹)</th><th>EXPENSES HEAD</th>
+            </tr></thead>
+            <tbody id="tb-det"></tbody>
+            <tfoot id="tf-det"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════
+           TAB 3 — MONTHLY SUMMARY
+      ══════════════════════════════════════ -->
+      <div class="tp" id="tp-monthly">
+        <!-- OB input -->
+        <div class="ob">
+          <div class="ob-stats">
+            <div class="ob-item">
+              <div class="ob-item-label">Opening Balance</div>
+              <div class="ob-item-val" id="ob-val">₹0.00</div>
+            </div>
+            <div class="ob-sep"></div>
+            <div class="ob-item">
+              <div class="ob-item-label">FY Expenditure</div>
+              <div class="ob-item-val r" id="ob-exp">₹0.00</div>
+            </div>
+            <div class="ob-sep"></div>
+            <div class="ob-item">
+              <div class="ob-item-label">Closing Balance</div>
+              <div class="ob-item-val g" id="ob-close">₹0.00</div>
+            </div>
+          </div>
+          <div class="ob-right">
+            <span class="ob-input-label">Opening Balance <span id="ob-fy-lbl">FY 2026-27</span> ▶</span>
+            <input class="ob-input" type="number" id="ob-input" placeholder="0.00" min="0" step="0.01" oninput="saveOB()">
+          </div>
+        </div>
+
+        <div class="ph" style="border-top:1px solid rgba(255,255,255,.06)">
+          <div>
+            <div class="ph-title">📅 Monthly Cash Flow</div>
+            <div class="ph-sub">Financial Year order: April → March · Withdrawals auto-pulled from Transaction Register <span style="background:#D1FAE5;color:#065F46;padding:1px 8px;border-radius:4px;font-size:.62rem;font-weight:700;margin-left:4px">AUTO</span></div>
+          </div>
+          <div class="ph-right">
+            <button class="exp-btn" onclick="exportMonthly()">⬇ Excel</button>
+          </div>
+        </div>
+
+        <div class="month-wrap">
+          <div class="month-head-row">
+            <div>MONTH</div>
+            <div style="text-align:right">OPENING (₹)</div>
+            <div style="text-align:right">WITHDRAWALS (₹)</div>
+            <div style="text-align:right">EXPENDITURE (₹)</div>
+            <div style="text-align:right">CLOSING (₹)</div>
+            <div style="text-align:right">SPEND BAR</div>
+          </div>
+          <div class="month-grid" id="month-grid"></div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════
+           TAB 4 — EXPENSES ANALYSIS
+      ══════════════════════════════════════ -->
+      <div class="tp" id="tp-analysis">
+        <div class="ph">
+          <div>
+            <div class="ph-title">📊 Expenses Analysis by Head &amp; Month</div>
+            <div class="ph-sub">Heat-map: darker = higher spend · Financial Year order (Apr–Mar)</div>
+          </div>
+          <div class="ph-right">
+            <button class="exp-btn" onclick="exportExpenses()">⬇ Excel</button>
+          </div>
+        </div>
+
+        <div class="analysis-wrap">
+          <div class="kpi-row" id="kpi-row"></div>
+          <div class="heat-wrap">
+            <table class="heat-table">
+              <thead id="heat-head"></thead>
+              <tbody id="heat-body"></tbody>
+              <tfoot id="heat-foot"></tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /tab-body -->
+  </div><!-- /tabs-wrap -->
+</div><!-- /shell -->
+
+
+<!-- ══ MANAGE HEADS MODAL ══ -->
+<div class="mo-overlay" id="mo-heads" onclick="moClose(event)">
+  <div class="mo-box" onclick="event.stopPropagation()">
+    <div class="mo-head">
+      <div class="mo-title">⚙ Manage Expenses Heads</div>
+      <button class="mo-close" onclick="moClose()">✕</button>
+    </div>
+    <div class="mo-body">
+      <div class="mo-note">💡 Add, rename or remove expense heads. Changes apply to the dropdown and all reports. Existing transactions keep their original head label.</div>
+      <div class="heads-list" id="mo-list"></div>
+      <div class="add-head-row">
+        <input type="text" id="mo-new-inp" class="fi" placeholder="Type new expenses head name…" maxlength="60"
+          onkeydown="if(event.key==='Enter')addHead()">
+        <button class="btn btn-teal" onclick="addHead()" style="height:48px;padding:0 18px;white-space:nowrap">+ Add</button>
+      </div>
+    </div>
+    <div class="mo-footer">
+      <button class="btn btn-outline" onclick="moClose()">Close</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══ DATA & SYNC MODAL ══ -->
+<div class="mo-overlay" id="mo-data" onclick="dsClose(event)">
+  <div class="mo-box" onclick="event.stopPropagation()" style="width:560px">
+    <div class="mo-head">
+      <div class="mo-title">💾 Data &amp; Sync</div>
+      <button class="mo-close" onclick="dsClose()">✕</button>
+    </div>
+    <div class="mo-body">
+
+      <!-- Local backup -->
+      <div class="ds-section">
+        <div class="ds-title">📁 Backup File (works everywhere, zero setup)</div>
+        <div class="ds-sub">Downloads ALL your data (every FY, entries, heads, balances) as a single <b>.json</b> file. Save it into your Google Drive folder — done. To move to a new computer or recover data, just Restore the same file.</div>
+        <div class="ds-btns">
+          <button class="btn btn-blue btn-sm" onclick="dsBackup()">⬇ Download Backup</button>
+          <button class="btn btn-outline btn-sm" onclick="document.getElementById('ds-file').click()">⬆ Restore from Backup</button>
+          <input type="file" id="ds-file" accept=".json" style="display:none" onchange="dsRestore(this.files[0])">
+        </div>
+        <div class="ds-status" id="ds-local-status"></div>
+      </div>
+
+      <!-- Google Drive sync -->
+      <div class="ds-section">
+        <div class="ds-title">☁ Google Drive Sync (direct, one-time setup)</div>
+        <div class="ds-sub">Saves your data straight into your Google Drive as <b>PettyCashBook_Data.json</b> and loads it back on any device. Requires a free Google OAuth Client ID (steps below) and the page must be opened via <b>http(s)</b>, not double-clicked as a file.</div>
+        <div class="ds-cid">
+          <input type="text" id="ds-cid" class="fi" placeholder="Paste your Google OAuth Client ID here (xxxx.apps.googleusercontent.com)" onchange="dsSaveCid()">
+        </div>
+        <div class="ds-btns" style="margin-top:10px">
+          <button class="btn btn-teal btn-sm" onclick="driveSave()">☁ Save to Drive</button>
+          <button class="btn btn-outline btn-sm" onclick="driveLoad()">☁ Load from Drive</button>
+        </div>
+        <div class="ds-status" id="ds-drive-status"></div>
+        <div class="ds-help">
+          <b>One-time setup (≈5 min):</b><br>
+          1. Go to <a href="https://console.cloud.google.com" target="_blank">console.cloud.google.com</a> → create a project<br>
+          2. "APIs &amp; Services" → "Library" → enable <b>Google Drive API</b><br>
+          3. "OAuth consent screen" → External → add yourself as a test user<br>
+          4. "Credentials" → "Create Credentials" → <b>OAuth Client ID</b> → Web application<br>
+          5. Under "Authorized JavaScript origins" add the URL where you host this page (e.g. <b>http://localhost:8000</b>)<br>
+          6. Copy the Client ID and paste it above<br>
+          <i>Tip: to open this page via localhost, run</i> <b>python -m http.server</b> <i>in the file's folder, then visit http://localhost:8000/Petty_Cash_Book.html</i>
+        </div>
+      </div>
+
+    </div>
+    <div class="mo-footer">
+      <button class="btn btn-outline" onclick="dsClose()">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ══ DATA ══════════════════════════════════════════════════════ */
+const DEFAULT_HEADS=[
+  "Travel & Conveyance","Office Supplies / Stationery","Postage & Courier",
+  "Printing & Photocopying","Staff Welfare / Refreshments","Repairs & Maintenance",
+  "Utilities (Misc.)","Telephone & Internet","Cleaning & Housekeeping","Miscellaneous"
+];
+const BADGE_POOL=['b-tv','b-os','b-pc','b-pr','b-sw','b-rm','b-ut','b-ti','b-cl','b-ms'];
+function loadHeads(){return JSON.parse(localStorage.getItem('pcb4_heads')||JSON.stringify(DEFAULT_HEADS))}
+function saveHeadsLS(){localStorage.setItem('pcb4_heads',JSON.stringify(HEADS))}
+let HEADS=loadHeads();
+function getBadge(h){const i=HEADS.indexOf(h);return i>=0?BADGE_POOL[i%BADGE_POOL.length]:'b-ms'}
+// legacy map kept for compatibility
+const BADGE_MAP={};HEADS.forEach((h,i)=>BADGE_MAP[h]=BADGE_POOL[i%BADGE_POOL.length]);
+function syncBadgeMap(){HEADS.forEach((h,i)=>BADGE_MAP[h]=BADGE_POOL[i%BADGE_POOL.length])}
+const FY_LIST=["2023-24","2024-25","2025-26","2026-27","2027-28","2028-29","2029-30"];
+const FY_MOS=[
+  {n:"April",m:4},{n:"May",m:5},{n:"June",m:6},{n:"July",m:7},
+  {n:"August",m:8},{n:"September",m:9},{n:"October",m:10},{n:"November",m:11},
+  {n:"December",m:12},{n:"January",m:1},{n:"February",m:2},{n:"March",m:3}
+];
+const FY_MOS_S=FY_MOS.map(x=>x.n.slice(0,3));
+
+let entries=JSON.parse(localStorage.getItem('pcb4_entries')||'[]');
+let curFY=localStorage.getItem('pcb4_fy')||'2026-27';
+let editId=null;
+
+/* ══ INIT ══════════════════════════════════════════════════════ */
+document.getElementById('i-date').value=new Date().toISOString().slice(0,10);
+boot();
+
+function boot(){updateFYDisplay();refreshDropdown();render();}
+
+/* ══ FY HELPERS ════════════════════════════════════════════════ */
+function fyStart(fy){return parseInt(fy.split('-')[0])}
+function fyEnd(fy){return fyStart(fy)+1}
+function fyLabel(fy){return'FY '+fy.replace('-','–')}
+function fyRange(fy){const s=fyStart(fy),e=fyEnd(fy);return`01 Apr ${s} – 31 Mar ${e}`}
+
+function getEntryFY(ds){
+  if(!ds)return null;
+  const d=new Date(ds),y=d.getFullYear(),m=d.getMonth()+1;
+  const s=m>=4?y:y-1;
+  return`${s}-${String(s+1).slice(2)}`;
+}
+function inCurFY(ds){return getEntryFY(ds)===curFY}
+function sortedAll(){return[...entries].sort((a,b)=>new Date(a.date)-new Date(b.date))}
+function sortedFY(){return sortedAll().filter(e=>inCurFY(e.date))}
+
+function shiftFY(d){
+  const i=FY_LIST.indexOf(curFY)+d;
+  if(i<0||i>=FY_LIST.length)return;
+  curFY=FY_LIST[i];localStorage.setItem('pcb4_fy',curFY);
+  updateFYDisplay();render();
+}
+
+function updateFYDisplay(){
+  const lbl=fyLabel(curFY);
+  document.getElementById('fy-val').textContent=lbl;
+  document.getElementById('fy-range').textContent=fyRange(curFY);
+  document.getElementById('s-fy').textContent=curFY;
+  document.getElementById('reg-fy-pill').textContent=curFY;
+  document.getElementById('ob-fy-lbl').textContent=lbl;
+  const ob=getOB();
+  document.getElementById('ob-input').value=ob||'';
+  refreshOBDisplay();
+}
+
+/* ══ OB ════════════════════════════════════════════════════════ */
+function getOB(){return parseFloat(localStorage.getItem('pcb4_ob_'+curFY)||'0')}
+function saveOB(){
+  const v=parseFloat(document.getElementById('ob-input').value)||0;
+  localStorage.setItem('pcb4_ob_'+curFY,v);
+  refreshOBDisplay();renderMonthly();renderStats();
+}
+function refreshOBDisplay(){
+  const ob=getOB();
+  const exp=sortedFY().filter(e=>isExp(e)).reduce((a,e)=>a+e.amt,0);
+  const wd=sortedFY().filter(e=>isWD(e)).reduce((a,e)=>a+e.amt,0);
+  document.getElementById('ob-val').textContent=fmt(ob);
+  document.getElementById('ob-exp').textContent=fmt(exp);
+  document.getElementById('ob-close').textContent=fmt(ob+wd-exp);
+  if(document.getElementById('s-exp'))document.getElementById('s-exp').textContent=fmt(exp);
+}
+
+/* ══ OB WITHDRAWALS ════════════════════════════════════════════ */
+function getWD(m,y){return parseFloat(localStorage.getItem(`pcb4_wd_${curFY}_${m}_${y}`)||'0')}
+function saveWD(m,y,v){localStorage.setItem(`pcb4_wd_${curFY}_${m}_${y}`,v)}
+
+/* ══ CRUD ══════════════════════════════════════════════════════ */
+function save(){localStorage.setItem('pcb4_entries',JSON.stringify(entries))}
+function fmt(n){return'₹'+parseFloat(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function dmy(s){if(!s)return'';const[y,m,d]=s.split('-');return`${d}-${m}-${y}`}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+/* curType: 'expense' | 'withdrawal' */
+let curType='expense';
+function setType(t){
+  curType=t;
+  const isWD=t==='withdrawal';
+  document.getElementById('tt-exp').classList.toggle('on',!isWD);
+  document.getElementById('tt-wd').classList.toggle('on',isWD);
+  document.getElementById('fg-head').style.display=isWD?'none':'flex';
+  document.getElementById('lbl-paid').textContent=isWD?'Received From':'Paid To (Vendor / Supplier)';
+  document.getElementById('lbl-spend').textContent=isWD?'Description / Narration':'Spend Towards (Particulars)';
+  const ab=document.getElementById('add-btn');
+  ab.textContent=isWD?'↑ Add':'✚ Add';
+  ab.style.background=isWD?'linear-gradient(135deg,#059669,#047857)':'';
+  document.getElementById('i-amt').style.color=isWD?'#059669':'';
+  document.getElementById('i-paid').placeholder=isWD?'e.g. Main Cash / Head Office':'e.g. Ravi Stationery Mart';
+  document.getElementById('i-spend').placeholder=isWD?'e.g. Monthly petty cash replenishment':'e.g. A4 Paper, Pens';
+}
+function isExp(e){return!e.type||e.type==='expense'}
+function isWD(e){return e.type==='withdrawal'}
+function addEntry(){
+  const date=document.getElementById('i-date').value;
+  const paid=document.getElementById('i-paid').value.trim();
+  const spend=document.getElementById('i-spend').value.trim();
+  const inv=document.getElementById('i-inv').value.trim();
+  const amt=parseFloat(document.getElementById('i-amt').value);
+  const head=document.getElementById('i-head').value;
+  const wd=curType==='withdrawal';
+  if(!date) return pop('⚠ Please select a date');
+  if(!paid) return pop(wd?'⚠ Please enter Received From':'⚠ Please enter Paid To');
+  if(!spend)return pop('⚠ Please enter '+(wd?'Description':'Spend Towards'));
+  if(!amt||amt<=0)return pop('⚠ Please enter a valid Amount');
+  if(!wd&&!head)return pop('⚠ Please select an Expenses Head');
+  const obj={id:Date.now(),type:curType,date,paid,spend,inv,amt,head:wd?'':head};
+  if(editId!==null){
+    const i=entries.findIndex(e=>e.id===editId);
+    if(i>-1)entries[i]={...obj,id:editId};
+    cancelEdit();pop('✓ Entry updated');
+  }else{
+    entries.push(obj);
+    pop(wd?'✓ Withdrawal recorded':'✓ Expense added');
+  }
+  save();resetForm();render();
+}
+
+function editEntry(id){
+  const e=entries.find(e=>e.id===id);if(!e)return;
+  document.getElementById('i-date').value=e.date;
+  document.getElementById('i-paid').value=e.paid;
+  document.getElementById('i-spend').value=e.spend;
+  document.getElementById('i-inv').value=e.inv||'';
+  document.getElementById('i-amt').value=e.amt;
+  document.getElementById('i-head').value=e.head||'';
+  setType(e.type||'expense');
+  editId=id;
+  document.getElementById('edit-chip').style.display='inline';
+  document.getElementById('cancel-btn').style.display='inline-flex';
+  document.getElementById('add-btn').textContent='✔ Update';
+  document.getElementById('add-btn').style.background='linear-gradient(135deg,#D97706,#B45309)';
+  checkFYWarn();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function cancelEdit(){
+  editId=null;
+  document.getElementById('edit-chip').style.display='none';
+  document.getElementById('cancel-btn').style.display='none';
+  document.getElementById('add-btn').textContent='✚ Add';
+  document.getElementById('add-btn').style.background='';
+  document.getElementById('fy-warn').classList.remove('on');
+  setType('expense');
+  resetForm();
+}
+
+function deleteEntry(id){
+  if(!confirm('Delete this entry?'))return;
+  entries=entries.filter(e=>e.id!==id);
+  if(editId===id)cancelEdit();
+  save();render();pop('🗑 Deleted');
+}
+
+function resetForm(){
+  document.getElementById('i-date').value=new Date().toISOString().slice(0,10);
+  ['i-paid','i-spend','i-inv','i-amt'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('i-head').value='';
+  document.getElementById('fy-warn').classList.remove('on');
+}
+
+function clearAll(){
+  if(!confirm(`Clear ALL entries for ${fyLabel(curFY)}?`))return;
+  entries=entries.filter(e=>!inCurFY(e.date));
+  if(editId)cancelEdit();
+  save();render();pop('All '+fyLabel(curFY)+' entries cleared');
+}
+
+function checkFYWarn(){
+  const d=document.getElementById('i-date').value;
+  document.getElementById('fy-warn').classList.toggle('on',!!(d&&getEntryFY(d)!==curFY));
+}
+
+/* ══ TABS ══════════════════════════════════════════════════════ */
+function goTab(id,btn){
+  document.querySelectorAll('.tb').forEach(b=>b.classList.remove('on'));
+  document.querySelectorAll('.tp').forEach(p=>p.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('tp-'+id).classList.add('on');
+  if(id==='monthly')renderMonthly();
+  if(id==='analysis')renderAnalysis();
+  if(id==='detailed')renderDetailed();
+}
+
+/* ══ RENDER ALL ════════════════════════════════════════════════ */
+function render(){
+  renderRegister();
+  renderDetailed();
+  renderMonthly();
+  renderAnalysis();
+  renderStats();
+  refreshOBDisplay();
+}
+
+/* ── Register ── */
+function renderRegister(){
+  const s=sortedFY();
+  const cnt=s.length;
+  document.getElementById('tc-reg').textContent=cnt;
+  document.getElementById('form-foot-count').textContent=cnt?`${cnt} entries in ${fyLabel(curFY)}`:'';
+  const tb=document.getElementById('tb-reg');
+  const tf=document.getElementById('tf-reg');
+  if(!cnt){
+    tb.innerHTML=`<tr><td colspan="8"><div class="empty"><div class="empty-ico">📋</div><strong>No transactions for ${fyLabel(curFY)}</strong><p>Fill the form above to add your first entry.</p></div></td></tr>`;
+    tf.innerHTML='';return;
+  }
+  tb.innerHTML=s.map((e,i)=>{
+    const wd=isWD(e);
+    const bc=getBadge(e.head);
+    const headCell=wd
+      ?`<span class="wd-chip">↑ Withdrawal</span>`
+      :`<span class="badge ${bc}">${esc(e.head)}</span>`;
+    const amtCell=wd
+      ?`<td class="td-amt amt-wd">+${fmt(e.amt)}</td>`
+      :`<td class="td-amt">${fmt(e.amt)}</td>`;
+    return`<tr class="${wd?'row-wd':''}">
+      <td class="td-sr">${i+1}</td>
+      <td class="td-date">${dmy(e.date)}</td>
+      <td class="td-vendor">${esc(e.paid)}</td>
+      <td class="td-part">${esc(e.spend)}</td>
+      <td class="td-inv">${esc(e.inv||'—')}</td>
+      ${amtCell}
+      <td>${headCell}</td>
+      <td style="white-space:nowrap">
+        <button class="btn btn-edit btn-sm" onclick="editEntry(${e.id})">✏</button>
+        <button class="btn btn-del btn-sm" onclick="deleteEntry(${e.id})" style="margin-left:5px">🗑</button>
+      </td>
+    </tr>`;
+  }).join('');
+  const exp=s.filter(e=>isExp(e)).reduce((a,e)=>a+e.amt,0);
+  const wdTot=s.filter(e=>isWD(e)).reduce((a,e)=>a+e.amt,0);
+  tf.innerHTML=`<tr class="tf-row">
+    <td colspan="4" class="tf-lbl">TOTAL EXPENSES</td>
+    <td></td><td style="text-align:right;color:#F87171;font-size:.9rem">${fmt(exp)}</td><td colspan="2"></td>
+  </tr>
+  <tr class="tf-row" style="background:#0C3D38">
+    <td colspan="4" class="tf-lbl">TOTAL WITHDRAWALS</td>
+    <td></td><td style="text-align:right;color:#6EE7B7;font-size:.9rem">+${fmt(wdTot)}</td><td colspan="2"></td>
+  </tr>`;
+}
+
+/* ── Detailed ── */
+function renderDetailed(){
+  const s=sortedFY();
+  document.getElementById('tc-det').textContent=s.length;
+  document.getElementById('det-sub').textContent=`${s.length} transactions · ${fyLabel(curFY)} · Sorted by Date`;
+  const tb=document.getElementById('tb-det');
+  const tf=document.getElementById('tf-det');
+  if(!s.length){
+    tb.innerHTML=`<tr><td colspan="7"><div class="empty"><div class="empty-ico">📄</div><strong>No data for ${fyLabel(curFY)}</strong><p>Add transactions in the Register tab.</p></div></td></tr>`;
+    tf.innerHTML='';return;
+  }
+  tb.innerHTML=s.map((e,i)=>{
+    const wd=isWD(e);
+    const bc=getBadge(e.head);
+    const headCell=wd?`<span class="wd-chip">↑ Withdrawal</span>`:`<span class="badge ${bc}">${esc(e.head)}</span>`;
+    const amtCell=wd?`<td class="td-amt amt-wd">+${fmt(e.amt)}</td>`:`<td class="td-amt">${fmt(e.amt)}</td>`;
+    return`<tr class="${wd?'row-wd':''}">
+      <td class="td-sr">${i+1}</td>
+      <td class="td-date">${dmy(e.date)}</td>
+      <td class="td-vendor">${esc(e.paid)}</td>
+      <td class="td-part">${esc(e.spend)}</td>
+      <td class="td-inv">${esc(e.inv||'—')}</td>
+      ${amtCell}
+      <td>${headCell}</td>
+    </tr>`;
+  }).join('');
+  const exp=s.filter(e=>isExp(e)).reduce((a,e)=>a+e.amt,0);
+  const wdTot=s.filter(e=>isWD(e)).reduce((a,e)=>a+e.amt,0);
+  tf.innerHTML=`<tr class="tf-row"><td colspan="4" class="tf-lbl">TOTAL EXPENSES</td><td></td><td style="text-align:right;color:#F87171">${fmt(exp)}</td><td></td></tr>
+  <tr class="tf-row" style="background:#0C3D38"><td colspan="4" class="tf-lbl">TOTAL WITHDRAWALS</td><td></td><td style="text-align:right;color:#6EE7B7">+${fmt(wdTot)}</td><td></td></tr>`;
+}
+
+/* ── Monthly ── */
+function renderMonthly(){
+  const s=sortedFY();
+  const sy=fyStart(curFY),ey=fyEnd(curFY);
+  const ob=getOB();
+  let prev=ob,annExp=0,annWD=0;
+  const grid=document.getElementById('month-grid');
+  /* withdrawals come from Transaction Register entries (type='withdrawal') */
+  const maxExp=Math.max(...FY_MOS.map(({m})=>{
+    const yr=m>=4?sy:ey;
+    return s.filter(e=>isExp(e)&&new Date(e.date).getMonth()+1===m&&new Date(e.date).getFullYear()===yr).reduce((a,e)=>a+e.amt,0);
+  }),1);
+  grid.innerHTML=FY_MOS.map(({n,m})=>{
+    const yr=m>=4?sy:ey;
+    const inMon=e=>{const d=new Date(e.date);return d.getMonth()+1===m&&d.getFullYear()===yr};
+    const exp=s.filter(e=>isExp(e)&&inMon(e)).reduce((a,e)=>a+e.amt,0);
+    const wd=s.filter(e=>isWD(e)&&inMon(e)).reduce((a,e)=>a+e.amt,0);
+    const close=prev+wd-exp;
+    const pct=Math.min(100,(prev+wd)>0?exp/(prev+wd)*100:0);
+    const over=exp>(prev+wd)&&(prev+wd)>0;
+    annExp+=exp;annWD+=wd;
+    const row=`<div class="month-card">
+      <div><div class="mc-name">${n}</div><div class="mc-sub">${yr}</div></div>
+      <div><div class="mc-lbl">Opening</div><div class="mc-val mc-open">${fmt(prev)}</div></div>
+      <div>
+        <div class="mc-lbl" style="display:flex;align-items:center;gap:5px">
+          Withdrawals
+          <span style="background:#D1FAE5;color:#065F46;padding:1px 7px;border-radius:4px;font-size:.58rem;font-weight:700">AUTO</span>
+        </div>
+        <div class="mc-val mc-wdraw" style="margin-top:4px">${wd?'+'+fmt(wd):'—'}</div>
+      </div>
+      <div><div class="mc-lbl">Expenditure</div><div class="mc-val mc-exp">${exp?fmt(exp):'—'}</div></div>
+      <div><div class="mc-lbl">Closing</div><div class="mc-val mc-close" style="${over?'color:#DC2626':''}">${fmt(close)}</div></div>
+      <div class="mc-bar-wrap">
+        <div class="mc-bar-label"><span>Spend %</span><span>${pct.toFixed(0)}%</span></div>
+        <div class="mc-bar-bg"><div class="mc-bar${over?' over':''}" style="width:${pct}%"></div></div>
+      </div>
+    </div>`;
+    prev=close;
+    return row;
+  }).join('');
+  grid.innerHTML+=`<div class="month-card is-total">
+    <div><div class="mc-name">ANNUAL TOTAL</div><div class="mc-sub">${fyLabel(curFY)}</div></div>
+    <div><div class="mc-lbl">Opening Bal.</div><div class="mc-val">${fmt(ob)}</div></div>
+    <div><div class="mc-lbl">Total Withdrawals</div><div class="mc-val">${annWD?'+'+fmt(annWD):'—'}</div></div>
+    <div><div class="mc-lbl">Total Expenditure</div><div class="mc-val">${fmt(annExp)}</div></div>
+    <div><div class="mc-lbl">Closing Bal.</div><div class="mc-val" style="color:#34D399">${fmt(ob+annWD-annExp)}</div></div>
+    <div></div>
+  </div>`;
+  refreshOBDisplay();
+}
+
+/* ── Analysis ── */
+function renderAnalysis(){
+  const s=sortedFY();
+  const sy=fyStart(curFY),ey=fyEnd(curFY);
+  const expOnly=s.filter(e=>isExp(e));
+  const grandTot=expOnly.reduce((a,e)=>a+e.amt,0);
+  // KPIs
+  const hTots={};HEADS.forEach(h=>hTots[h]=0);
+  expOnly.forEach(e=>{if(hTots[e.head]!==undefined)hTots[e.head]+=e.amt});
+  const sorted=Object.entries(hTots).sort((a,b)=>b[1]-a[1]).filter(x=>x[1]>0);
+  const kpiRow=document.getElementById('kpi-row');
+  if(!sorted.length){kpiRow.innerHTML='<div style="grid-column:1/-1;padding:1rem;color:var(--muted);font-size:.85rem">No data yet.</div>';}
+  else{
+    kpiRow.innerHTML=sorted.slice(0,3).map(([h,v],i)=>{
+      const pct=grandTot?((v/grandTot)*100).toFixed(1):'0';
+      return`<div class="kpi">
+        <div class="kpi-rank r${i+1}">#${i+1}</div>
+        <div class="kpi-body">
+          <div class="kpi-name">${esc(h)}</div>
+          <div class="kpi-amt">${fmt(v)}</div>
+          <div class="kpi-share">${pct}% of total spend</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+  // Heat map
+  const head=document.getElementById('heat-head');
+  const body=document.getElementById('heat-body');
+  const foot=document.getElementById('heat-foot');
+  const moHdrs=FY_MOS.map(({n,m})=>{const yr=m>=4?sy:ey;return`<th>${n.slice(0,3)}'${String(yr).slice(2)}</th>`}).join('');
+  head.innerHTML=`<tr><th>EXPENSES HEAD</th>${moHdrs}<th>TOTAL</th></tr>`;
+  // compute all vals for heat scale
+  const allVals=[];
+  HEADS.forEach(h=>FY_MOS.forEach(({m})=>{
+    const yr=m>=4?sy:ey;
+    const v=s.filter(e=>e.head===h&&new Date(e.date).getMonth()+1===m&&new Date(e.date).getFullYear()===yr).reduce((a,e)=>a+e.amt,0);
+    if(v>0)allVals.push(v);
+  }));
+  const maxV=Math.max(...allVals,1);
+  function hColor(v){
+    if(!v)return'';
+    const t=v/maxV;
+    if(t<.15)return'background:#EEF4FF;color:#374151';
+    if(t<.35)return'background:#BFDBFE;color:#1E3A8A';
+    if(t<.6) return'background:#60A5FA;color:#fff';
+    if(t<.8) return'background:#2563EB;color:#fff';
+    return'background:#1D4ED8;color:#fff';
+  }
+  const mTots=new Array(12).fill(0);
+  body.innerHTML=HEADS.map(h=>{
+    let rTot=0;
+    const cells=FY_MOS.map(({m},idx)=>{
+      const yr=m>=4?sy:ey;
+      const v=expOnly.filter(e=>e.head===h&&new Date(e.date).getMonth()+1===m&&new Date(e.date).getFullYear()===yr).reduce((a,e)=>a+e.amt,0);
+      rTot+=v;mTots[idx]+=v;
+      const st=hColor(v);
+      return`<td style="${st}">${v?fmt(v):'-'}</td>`;
+    }).join('');
+    return`<tr><td>${esc(h)}</td>${cells}<td style="font-weight:700;color:var(--blue)">${rTot?fmt(rTot):'-'}</td></tr>`;
+  }).join('');
+  const mCols=mTots.map((v,i)=>`<td style="${hColor(v)}">${v?fmt(v):'-'}</td>`).join('');
+  foot.innerHTML=`<tr><td>GRAND TOTAL</td>${mCols}<td style="color:#FDE68A">${grandTot?fmt(grandTot):'-'}</td></tr>`;
+}
+
+/* ── Stats ── */
+function renderStats(){
+  const s=sortedFY();
+  const sy=fyStart(curFY),ey=fyEnd(curFY);
+  const tot=s.filter(e=>isExp(e)).reduce((a,e)=>a+e.amt,0);
+  const now=new Date(),mn=now.getMonth()+1;
+  const qMap=[[4,5,6],[7,8,9],[10,11,12],[1,2,3]];
+  const qLabels=['Q1 (Apr–Jun)','Q2 (Jul–Sep)','Q3 (Oct–Dec)','Q4 (Jan–Mar)'];
+  let qIdx=mn>=4&&mn<=6?0:mn>=7&&mn<=9?1:mn>=10&&mn<=12?2:3;
+  const qMos=qMap[qIdx];
+  const qTot=s.filter(e=>isExp(e)&&(()=>{const d=new Date(e.date),m=d.getMonth()+1,y=d.getFullYear();return qMos.includes(m)&&(m>=4?y===sy:y===ey)})()).reduce((a,e)=>a+e.amt,0);
+  const hTots={};HEADS.forEach(h=>hTots[h]=0);
+  s.forEach(e=>{if(hTots[e.head]!==undefined)hTots[e.head]+=e.amt});
+  const top=Object.entries(hTots).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById('s-count').textContent=s.length;
+  document.getElementById('s-exp').textContent=fmt(tot);
+  document.getElementById('s-qtr').textContent=fmt(qTot);
+  document.getElementById('s-qtr-note').textContent=qLabels[qIdx];
+  document.getElementById('s-top').textContent=top?top[0].split('/')[0].trim():'—';
+  document.getElementById('s-top-note').textContent=top?fmt(top[1]):'no data';
+}
+
+/* ══ EXCEL EXPORT ══════════════════════════════════════════════ */
+function buildDetData(){
+  const s=sortedFY(),sy=fyStart(curFY),ey=fyEnd(curFY);
+  return[
+    [`PETTY CASH BOOK — DETAILED SHEET`],
+    [`${fyLabel(curFY)} · 01 Apr ${sy} – 31 Mar ${ey}`],
+    [`Generated: ${new Date().toLocaleDateString('en-IN')}`],[],
+    ['SR.','DATE','PAID TO','SPEND TOWARDS','INVOICE NO','AMOUNT (₹)','EXPENSES HEAD'],
+    ...s.map((e,i)=>[i+1,dmy(e.date),e.paid,e.spend,e.inv||'',e.amt,e.head]),
+    [],[``,``,``,``,`GRAND TOTAL`,s.reduce((a,e)=>a+e.amt,0),``]
+  ];
+}
+function buildMonData(){
+  const s=sortedFY(),sy=fyStart(curFY),ey=fyEnd(curFY),ob=getOB();
+  let prev=ob,annExp=0,annWD=0;
+  const rows=[
+    [`PETTY CASH BOOK — MONTHLY SUMMARY`],
+    [`${fyLabel(curFY)} · 01 Apr ${sy} – 31 Mar ${ey}`],
+    [`Opening Balance: ₹${ob.toLocaleString('en-IN',{minimumFractionDigits:2})}`],[],
+    ['MONTH','OPENING BAL (₹)','WITHDRAWALS (₹)','EXPENDITURE (₹)','CLOSING BAL (₹)']
+  ];
+  FY_MOS.forEach(({n,m})=>{
+    const yr=m>=4?sy:ey;
+    const exp=s.filter(e=>{const d=new Date(e.date);return d.getMonth()+1===m&&d.getFullYear()===yr}).reduce((a,e)=>a+e.amt,0);
+    const wd=s.filter(e=>isWD(e)&&new Date(e.date).getMonth()+1===m&&new Date(e.date).getFullYear()===yr).reduce((a,e)=>a+e.amt,0);
+    const close=prev+wd-exp;
+    rows.push([`${n} ${yr}`,prev,wd,exp,close]);
+    annExp+=exp;annWD+=wd;prev=close;
+  });
+  rows.push([],[`ANNUAL TOTAL`,ob,annWD,annExp,ob+annWD-annExp]);
+  return rows;
+}
+function buildExpData(){
+  const s=sortedFY(),sy=fyStart(curFY),ey=fyEnd(curFY);
+  const hdrs=['EXPENSES HEAD',...FY_MOS.map(({n,m})=>{const yr=m>=4?sy:ey;return`${n.slice(0,3)}'${String(yr).slice(2)}`}),'TOTAL (₹)'];
+  const rows=[[`PETTY CASH BOOK — EXPENSES ANALYSIS`],[`${fyLabel(curFY)}`],[],hdrs];
+  const mTots=new Array(12).fill(0);let gTot=0;
+  HEADS.forEach(h=>{
+    const row=[h];let rTot=0;
+    FY_MOS.forEach(({m},idx)=>{
+      const yr=m>=4?sy:ey;
+      const v=s.filter(e=>e.head===h&&new Date(e.date).getMonth()+1===m&&new Date(e.date).getFullYear()===yr).reduce((a,e)=>a+e.amt,0);
+      row.push(v);rTot+=v;mTots[idx]+=v;
+    });
+    row.push(rTot);gTot+=rTot;rows.push(row);
+  });
+  rows.push([],[`GRAND TOTAL`,...mTots,gTot]);
+  return rows;
+}
+function makeXLSX(sheets){
+  const wb=XLSX.utils.book_new();
+  sheets.forEach(({n,d,c})=>{
+    const ws=XLSX.utils.aoa_to_sheet(d);
+    if(c)ws['!cols']=c;
+    XLSX.utils.book_append_sheet(wb,ws,n);
+  });
+  return wb;
+}
+function exportDetailed(){
+  const wb=makeXLSX([{n:'Detailed Sheet',d:buildDetData(),c:[{wch:5},{wch:14},{wch:26},{wch:30},{wch:14},{wch:14},{wch:28}]}]);
+  XLSX.writeFile(wb,`PCB_${curFY}_Detailed.xlsx`);pop('✓ Detailed Sheet downloaded');
+}
+function exportMonthly(){
+  const wb=makeXLSX([{n:'Monthly Summary',d:buildMonData(),c:[{wch:18},{wch:18},{wch:18},{wch:16},{wch:18}]}]);
+  XLSX.writeFile(wb,`PCB_${curFY}_Monthly.xlsx`);pop('✓ Monthly Summary downloaded');
+}
+function exportExpenses(){
+  const c=[{wch:26},...new Array(12).fill({wch:11}),{wch:14}];
+  const wb=makeXLSX([{n:'Expenses Analysis',d:buildExpData(),c}]);
+  XLSX.writeFile(wb,`PCB_${curFY}_Expenses.xlsx`);pop('✓ Expenses Analysis downloaded');
+}
+function exportAll(){
+  const c=[{wch:26},...new Array(12).fill({wch:11}),{wch:14}];
+  const wb=makeXLSX([
+    {n:'Detailed Sheet',d:buildDetData(),c:[{wch:5},{wch:14},{wch:26},{wch:30},{wch:14},{wch:14},{wch:28}]},
+    {n:'Monthly Summary',d:buildMonData(),c:[{wch:18},{wch:18},{wch:18},{wch:16},{wch:18}]},
+    {n:'Expenses Analysis',d:buildExpData(),c}
+  ]);
+  XLSX.writeFile(wb,`Petty_Cash_Book_${curFY}.xlsx`);
+  pop(`✓ All 3 reports downloaded — ${fyLabel(curFY)}`);
+}
+
+
+/* ══ HEAD MANAGEMENT ══════════════════════════════════════════ */
+function refreshDropdown(){
+  const sel=document.getElementById('i-head');
+  const cur=sel.value;
+  sel.innerHTML='<option value="">— Select Head —</option>'+
+    HEADS.map(h=>`<option${h===cur?' selected':''}>${esc(h)}</option>`).join('');
+}
+function moOpen(){renderMoList();document.getElementById('mo-heads').classList.add('on')}
+function moClose(e){
+  if(!e||e.target===document.getElementById('mo-heads'))
+    document.getElementById('mo-heads').classList.remove('on');
+}
+function renderMoList(){
+  document.getElementById('mo-list').innerHTML=HEADS.map((h,i)=>`
+    <div class="hr" id="hr-${i}">
+      <span class="hr-idx">${i+1}</span>
+      <div class="hr-name" id="hn-${i}">${esc(h)}</div>
+      <div class="hr-actions">
+        <button class="btn btn-edit btn-sm" onclick="startEditHead(${i})">✏ Edit</button>
+        <button class="btn btn-del  btn-sm" onclick="deleteHead(${i})">🗑</button>
+      </div>
+    </div>`).join('');
+}
+function startEditHead(i){
+  const d=document.getElementById('hn-'+i);
+  d.innerHTML=`<input type="text" value="${esc(HEADS[i])}" maxlength="60" style="width:100%;height:36px;border:2px solid #93C5FD;border-radius:7px;padding:0 12px;font-family:'DM Sans',sans-serif;font-size:.87rem;outline:none" id="hei-${i}" onkeydown="if(event.key==='Enter')saveEditHead(${i})">
+    <button class="btn btn-teal btn-sm" onclick="saveEditHead(${i})" style="margin-left:6px">Save</button>
+    <button class="btn btn-outline btn-sm" onclick="renderMoList()" style="margin-left:4px">Cancel</button>`;
+  document.getElementById('hei-'+i).focus();
+}
+function saveEditHead(i){
+  const v=document.getElementById('hei-'+i).value.trim();
+  if(!v)return pop('⚠ Name cannot be empty');
+  if(HEADS.some((h,j)=>h===v&&j!==i))return pop('⚠ That head already exists');
+  HEADS[i]=v;saveHeadsLS();syncBadgeMap();renderMoList();refreshDropdown();
+  render();pop('✓ Head renamed to "'+v+'"');
+}
+function addHead(){
+  const inp=document.getElementById('mo-new-inp');
+  const v=inp.value.trim();
+  if(!v)return pop('⚠ Please enter a head name');
+  if(HEADS.includes(v))return pop('⚠ This head already exists');
+  HEADS.push(v);saveHeadsLS();syncBadgeMap();inp.value='';
+  renderMoList();refreshDropdown();render();
+  pop('✓ "'+v+'" added as new Expenses Head');
+}
+function deleteHead(i){
+  const h=HEADS[i];
+  const inUse=entries.some(e=>e.head===h);
+  if(inUse&&!confirm(`"${h}" is used in ${entries.filter(e=>e.head===h).length} transaction(s).
+
+Delete this head anyway? Existing entries keep their label.`))return;
+  HEADS.splice(i,1);saveHeadsLS();syncBadgeMap();
+  renderMoList();refreshDropdown();render();pop('🗑 Deleted "'+h+'"');
+}
+
+
+/* ══ DATA & SYNC ══════════════════════════════════════════════ */
+const DS_FILENAME='PettyCashBook_Data.json';
+function dsOpen(){
+  document.getElementById('ds-cid').value=localStorage.getItem('pcb4_gcid')||'';
+  document.getElementById('mo-data').classList.add('on');
+}
+function dsClose(e){
+  if(!e||e.target===document.getElementById('mo-data'))
+    document.getElementById('mo-data').classList.remove('on');
+}
+function dsStatus(id,msg,cls){
+  const el=document.getElementById(id);
+  el.textContent=msg;el.className='ds-status '+cls;
+}
+/* collect every pcb4_* key into one object */
+function collectData(){
+  const data={_app:'PettyCashBook',_version:1,_exported:new Date().toISOString(),keys:{}};
+  for(let i=0;i<localStorage.length;i++){
+    const k=localStorage.key(i);
+    if(k.startsWith('pcb4_')&&k!=='pcb4_gcid')data.keys[k]=localStorage.getItem(k);
+  }
+  return data;
+}
+function applyData(data){
+  if(!data||data._app!=='PettyCashBook'||!data.keys)throw new Error('Not a valid Petty Cash Book backup file');
+  /* wipe existing pcb4_ keys (except client id) */
+  const toRemove=[];
+  for(let i=0;i<localStorage.length;i++){
+    const k=localStorage.key(i);
+    if(k.startsWith('pcb4_')&&k!=='pcb4_gcid')toRemove.push(k);
+  }
+  toRemove.forEach(k=>localStorage.removeItem(k));
+  Object.entries(data.keys).forEach(([k,v])=>localStorage.setItem(k,v));
+  /* reload state */
+  entries=JSON.parse(localStorage.getItem('pcb4_entries')||'[]');
+  HEADS=loadHeads();syncBadgeMap();
+  curFY=localStorage.getItem('pcb4_fy')||'2026-27';
+  if(editId)cancelEdit();
+  updateFYDisplay();refreshDropdown();render();
+}
+function dsBackup(){
+  const blob=new Blob([JSON.stringify(collectData(),null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`PettyCashBook_Backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();URL.revokeObjectURL(a.href);
+  dsStatus('ds-local-status','✓ Backup downloaded — save it to your Google Drive folder','ok');
+}
+function dsRestore(file){
+  if(!file)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    try{
+      applyData(JSON.parse(r.result));
+      dsStatus('ds-local-status','✓ Data restored successfully from '+file.name,'ok');
+      pop('✓ Backup restored');
+    }catch(err){dsStatus('ds-local-status','✗ '+err.message,'err')}
+  };
+  r.readAsText(file);
+  document.getElementById('ds-file').value='';
+}
+
+/* ── Google Drive (OAuth via Google Identity Services) ── */
+let gToken=null,gTokenClient=null;
+function dsSaveCid(){
+  localStorage.setItem('pcb4_gcid',document.getElementById('ds-cid').value.trim());
+  gTokenClient=null;gToken=null;
+}
+function driveAuth(cb){
+  const cid=(localStorage.getItem('pcb4_gcid')||'').trim();
+  if(!cid)return dsStatus('ds-drive-status','✗ Paste your Google OAuth Client ID first (see setup steps below)','err');
+  if(location.protocol==='file:')return dsStatus('ds-drive-status','✗ Google sign-in cannot run from a file:// page. Host it via http(s) — see the localhost tip below.','err');
+  if(typeof google==='undefined'||!google.accounts)return dsStatus('ds-drive-status','✗ Google sign-in library not loaded yet — check your internet and retry','err');
+  if(gToken)return cb();
+  if(!gTokenClient){
+    gTokenClient=google.accounts.oauth2.initTokenClient({
+      client_id:cid,
+      scope:'https://www.googleapis.com/auth/drive.file',
+      callback:(resp)=>{
+        if(resp.error)return dsStatus('ds-drive-status','✗ Sign-in failed: '+resp.error,'err');
+        gToken=resp.access_token;cb();
+      }
+    });
+  }
+  dsStatus('ds-drive-status','Opening Google sign-in…','info');
+  gTokenClient.requestAccessToken();
+}
+async function driveFind(){
+  const q=encodeURIComponent(`name='${DS_FILENAME}' and trashed=false`);
+  const r=await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)`,
+    {headers:{Authorization:'Bearer '+gToken}});
+  if(r.status===401){gToken=null;throw new Error('Session expired — click again to re-sign in')}
+  const j=await r.json();
+  return(j.files&&j.files[0])||null;
+}
+function driveSave(){
+  driveAuth(async()=>{
+    try{
+      dsStatus('ds-drive-status','Saving to Google Drive…','info');
+      const existing=await driveFind();
+      const body=JSON.stringify(collectData());
+      let r;
+      if(existing){
+        r=await fetch(`https://www.googleapis.com/upload/drive/v3/files/${existing.id}?uploadType=media`,
+          {method:'PATCH',headers:{Authorization:'Bearer '+gToken,'Content-Type':'application/json'},body});
+      }else{
+        const boundary='-----pcb'+Date.now();
+        const multi=`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name:DS_FILENAME,mimeType:'application/json'})}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${boundary}--`;
+        r=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart',
+          {method:'POST',headers:{Authorization:'Bearer '+gToken,'Content-Type':'multipart/related; boundary='+boundary},body:multi});
+      }
+      if(!r.ok)throw new Error('Drive returned '+r.status);
+      dsStatus('ds-drive-status','✓ Saved to Google Drive as '+DS_FILENAME+' — '+new Date().toLocaleTimeString(),'ok');
+      pop('☁ Saved to Google Drive');
+    }catch(err){dsStatus('ds-drive-status','✗ '+err.message,'err')}
+  });
+}
+function driveLoad(){
+  driveAuth(async()=>{
+    try{
+      dsStatus('ds-drive-status','Loading from Google Drive…','info');
+      const f=await driveFind();
+      if(!f)return dsStatus('ds-drive-status','✗ No '+DS_FILENAME+' found in your Drive yet — use Save to Drive first','err');
+      const r=await fetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`,
+        {headers:{Authorization:'Bearer '+gToken}});
+      if(!r.ok)throw new Error('Drive returned '+r.status);
+      applyData(await r.json());
+      dsStatus('ds-drive-status','✓ Loaded from Drive (last saved '+new Date(f.modifiedTime).toLocaleString()+')','ok');
+      pop('☁ Data loaded from Google Drive');
+    }catch(err){dsStatus('ds-drive-status','✗ '+err.message,'err')}
+  });
+}
+
+/* ══ TOAST ══════════════════════════════════════════════════════ */
+function pop(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('on');
+  setTimeout(()=>t.classList.remove('on'),2800);
+}
+</script>
+</body>
+</html>
